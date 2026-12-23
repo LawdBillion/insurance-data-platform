@@ -41,4 +41,4 @@ injected fault rates are above the thresholds. This says nothing about faults th
 - Loss ratio is incurred claims over billed premium, not an actuarial or IFRS 17 measure.
 - The policy feed has no cancellation date, so arrears for lapsed policies stop at the last billing period seen.
 - No foreign keys: orphan rows are left out of the fact tables and listed in `dq_orphans`.
-- The Docker setup and CI have not been run.
+- CI runs the tests and the demo. The Docker setup has not been run.
