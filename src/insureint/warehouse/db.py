@@ -37,6 +37,7 @@ from sqlalchemy import (
     Text,
     create_engine,
     inspect,
+    select,
     text,
 )
 from sqlalchemy.engine import Engine
@@ -167,7 +168,8 @@ class Warehouse:
         cust = cust.copy()
         cust["updated_at"] = naive_utc(cust["updated_at"])
         cust["row_hash"] = [hashlib.sha1("|".join(str(r[c]) for c in SCD_COLS).encode()).hexdigest() for r in cust.to_dict("records")]
-        cur = self.read("dim_customer", "is_current = :t".replace(":t", "1" if self.engine.dialect.name == "sqlite" else "TRUE"))
+        with self.engine.connect() as conn:
+            cur = pd.read_sql_query(select(dim_customer).where(dim_customer.c.is_current.is_(True)), conn)
         cur_hash = dict(zip(cur["customer_id"], cur["row_hash"], strict=True))
         cur_key = dict(zip(cur["customer_id"], cur["customer_key"], strict=True))
         new_rows, close = [], []
