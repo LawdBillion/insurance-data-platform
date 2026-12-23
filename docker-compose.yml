@@ -1,0 +1,38 @@
+# Local stack: PostgreSQL warehouse + simulated source API + pipeline. All data is SYNTHETIC.
+# docker compose run --rm init && docker compose up -d postgres source-api && docker compose run --rm pipeline
+services:
+  postgres:
+    image: postgres:16
+    environment: {POSTGRES_USER: ins, POSTGRES_PASSWORD: ins_dev, POSTGRES_DB: ins}
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U ins"], interval: 5s, retries: 10}
+    ports: ["5433:5432"]
+  init:
+    build: .
+    command: ["generate", "--customers", "2000"]
+    volumes: [ins-data:/data]
+    profiles: [tools]
+  source-api:
+    build: .
+    command: ["source-api", "--host", "0.0.0.0", "--port", "8002", "--fail-every", "25"]
+    volumes: [ins-data:/data]
+    ports: ["8002:8002"]
+  pipeline:
+    build: .
+    command: ["run"]
+    environment:
+      SOURCE_API_URL: http://source-api:8002
+      WAREHOUSE_URL: postgresql+psycopg2://ins:ins_dev@postgres:5432/ins
+    volumes: [ins-data:/data]
+    depends_on: {postgres: {condition: service_healthy}, source-api: {condition: service_started}}
+    profiles: [tools]
+  report:
+    build: .
+    command: ["report"]
+    environment:
+      WAREHOUSE_URL: postgresql+psycopg2://ins:ins_dev@postgres:5432/ins
+    volumes: [ins-data:/data]
+    profiles: [tools]
+volumes:
+  pg-data:
+  ins-data:
